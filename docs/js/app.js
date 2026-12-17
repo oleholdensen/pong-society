@@ -591,7 +591,7 @@ catch {
     S.server[key] = false;
 } })).then(() => { updateOnline(); render(); }); F.authStatus().then(v => { S.authorized = v; render(); }).catch(() => { }); });
 try {
-    F = await import('./firebase-client.js');
+    F = await import('./firebase-client.js?v=1.6');
     listen(documentRef('appState', 'public'), 'state', snap => { S.state = snap.exists() ? snap.data() : { activeId: null }; }, S.globalOff);
     listen(collection('tournaments'), 'list', snap => { S.list = snap.docs.map(d => ({ ...d.data(), id: d.id })); }, S.globalOff);
     startRoute();

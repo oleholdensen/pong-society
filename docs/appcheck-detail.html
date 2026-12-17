@@ -17,7 +17,7 @@ const safe = v => String(v ?? '').replace(/https?:\/\/[^\s]+/gi,'[URL]').replace
 globalThis.fetch = async (...args) => {
   const response = await nativeFetch(...args);
   const url = typeof args[0] === 'string' ? args[0] : args[0]?.url || String(args[0]);
-  if (/firebaseappcheck\.googleapis\.com\//i.test(url) && /exchangeRecaptchaV3Token/.test(url)) {
+  if (/firebaseappcheck\.googleapis\.com\//i.test(url) && /exchangeRecaptchaEnterpriseToken/.test(url)) {
     log('Firebase Token-Austausch: HTTP '+response.status);
     if (!response.ok) {
       try {
@@ -56,14 +56,14 @@ button.addEventListener('click', async () => {
     log('App-ID: '+firebaseConfig.appId);
     log('Site-Key vorhanden: '+(appCheckSiteKey?'JA (Ende: '+appCheckSiteKey.slice(-6)+')':'NEIN'));
     if (!appCheckSiteKey || !firebaseConfig.appId || !firebaseConfig.apiKey) throw new Error('Unvollständige Firebase-Konfiguration');
-    const [{initializeApp},{initializeAppCheck,ReCaptchaV3Provider,getToken}] = await timeout(Promise.all([
+    const [{initializeApp},{initializeAppCheck,ReCaptchaEnterpriseProvider,getToken}] = await timeout(Promise.all([
       import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),
       import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app-check.js')
     ]),20000,'Firebase SDK laden');
     log('Firebase SDK 11.10.0 geladen.');
     const app = initializeApp(firebaseConfig);
-    const appCheck = initializeAppCheck(app,{provider:new ReCaptchaV3Provider(appCheckSiteKey),isTokenAutoRefreshEnabled:false});
-    log('reCAPTCHA v3 initialisiert.');
+    const appCheck = initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider(appCheckSiteKey),isTokenAutoRefreshEnabled:false});
+    log('reCAPTCHA Enterprise initialisiert.');
     log('Fordere App-Check-Token an …');
     const tokenResult = await timeout(getToken(appCheck,true),45000,'Token-Abruf');
     if (!tokenResult?.token) throw new Error('Antwort enthält keinen Token');
