@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PONG SOCIETY – App Check Diagnose</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#101114;color:#eee}body{max-width:680px;margin:36px auto;padding:0 20px}h1{font-size:24px}button{background:#e64348;color:white;border:0;border-radius:8px;padding:12px 20px;font:inherit;font-weight:bold;cursor:pointer}button:disabled{opacity:.55}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#202227;padding:16px;border-radius:8px}p{color:#bcbec4}.ok{color:#75db99}.bad{color:#ff9292}</style>
+</head>
+<body><h1>PONG SOCIETY – App Check Diagnose</h1><p>Diese Seite testet nur den App-Check-Token-Abruf. Sie fragt keine PIN ab, verändert keine Turniere und zeigt keine Tokens an.</p><button id="run">App Check testen</button><pre id="result" aria-live="polite">Bereit.</pre>
+<script type="module">
+const result = document.getElementById('result');
+const button = document.getElementById('run');
+const log = (line) => { result.textContent += line + '\n'; };
+const timeout = (promise, ms, label) => { let timer; return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+' – Zeitlimit erreicht')),ms);})]).finally(()=>clearTimeout(timer)); };
+let alreadyStarted = false;
+button.addEventListener('click', async () => {
+  if (alreadyStarted) return;
+  alreadyStarted = true;
+  button.disabled = true;
+  result.textContent = '';
+  result.className = '';
+  log('Domain: '+location.hostname);
+  log('HTTPS: '+(location.protocol==='https:'?'JA':'NEIN'));
+  try {
+    const {firebaseConfig,appCheckSiteKey} = await timeout(import('./js/firebase-config.js'),15000,'Firebase-Konfiguration');
+    log('Projekt: '+firebaseConfig.projectId);
+    log('App-ID: '+firebaseConfig.appId);
+    log('Site-Key vorhanden: '+(appCheckSiteKey?'JA (Ende: '+appCheckSiteKey.slice(-6)+')':'NEIN'));
+    if (!appCheckSiteKey || !firebaseConfig.appId || !firebaseConfig.apiKey) throw new Error('Unvollständige Firebase-Konfiguration');
+    const [{initializeApp},{initializeAppCheck,ReCaptchaV3Provider,getToken}] = await timeout(Promise.all([
+      import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),
+      import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app-check.js')
+    ]),20000,'Firebase SDK laden');
+    log('Firebase SDK 11.10.0 geladen.');
+    const app = initializeApp(firebaseConfig);
+    const appCheck = initializeAppCheck(app,{provider:new ReCaptchaV3Provider(appCheckSiteKey),isTokenAutoRefreshEnabled:true});
+    log('reCAPTCHA v3 initialisiert.');
+    log('Fordere App-Check-Token an …');
+    const tokenResult = await timeout(getToken(appCheck,true),45000,'Token-Abruf');
+    if (!tokenResult?.token) throw new Error('Antwort enthält keinen Token');
+    log('ERFOLG: App-Check-Token erhalten.');
+    result.className = 'ok';
+  } catch(e) {
+    result.className = 'bad';
+    log('FEHLER: '+(e?.code || e?.name || 'Unbekannt'));
+    // Do not display tokens or raw request/response data.
+    log('Meldung: '+String(e?.message || e));
+    const status = e?.customData?.httpStatus;
+    if (typeof status === 'number') log('HTTP-Status: '+status);
+    if (typeof globalThis.grecaptcha !== 'undefined') log('reCAPTCHA-Skript: geladen');
+    else log('reCAPTCHA-Skript: nicht verfügbar');
+  } finally { log('Für einen weiteren Versuch die Seite neu laden.'); }
+});
+</script></body></html>
