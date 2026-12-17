@@ -7,5 +7,5 @@ export const firebaseConfig = {
   messagingSenderId: "574810895651",
   appId: "1:574810895651:web:49fb723cf7d77c40a8c896"
 };
-export const appCheckSiteKey = '6LfbEkouAAAAANJ0nEOlHE8I6c5X9_s40C2R8zSa';
+export const appCheckSiteKey = '6LcsY0ouAAAAADlbY6647QDxnzLzNmWr-_fnuq-F';
 export const region = 'europe-west3';
